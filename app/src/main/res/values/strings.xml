@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">VibePhotos</string>
+    <string name="share_target">Send nearby</string>
+    <string name="tile_label">Receive files</string>
+</resources>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- LocalSend devices with encryption turned off speak plain HTTP. The app only ever connects to
+     addresses on the local network, and marks these devices as not encrypted. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

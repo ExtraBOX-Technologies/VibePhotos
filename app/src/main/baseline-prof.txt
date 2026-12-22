@@ -1,0 +1,4 @@
+# What Android should compile ahead of time, so the app is smooth from its first days on a slow phone.
+HSPLtech/extrabox/vibephotos/**->**(**)**
+Ltech/extrabox/vibephotos/**
+HSPLcoil3/**->**(**)**

@@ -1,0 +1,24 @@
+# Build output
+*.apk
+*.aab
+*.dex
+*.class
+build/
+.gradle/
+.kotlin/
+
+# Local machine settings
+local.properties
+.idea/
+*.iml
+.DS_Store
+
+# Signing: the key and its passwords never enter the repository
+keystore.properties
+*.jks
+*.keystore
+*.p12
+
+# Real block lists never enter the repository; test fixtures are made up and live under src/test
+vibeblocker*.txt
+blocklist*.txt

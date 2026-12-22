@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- VibePhotos launcher icon. Canvas is Android's 108 unit adaptive-icon grid; launchers show the middle 72. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="18 18 72 72">
+  <g>
+    <rect width="108" height="108" fill="#1E1B3A"/>
+    <path d="M55,37 L43,37 A9,9 0 0,0 34,46 L34,66 A9,9 0 0,0 43,75 L65,75 A9,9 0 0,0 74,66 L74,55" fill="none" stroke="#FFFFFF" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M41.5,66 L49.5,55.5 L55.5,62 L59.5,57.5 L66.5,66" fill="none" stroke="#FFFFFF" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="68.5" cy="42.5" r="6.5" fill="#C2C7FF"/>
+  </g>
+</svg>
