@@ -113,6 +113,10 @@ with the debug key, and installs next to a release build as `tech.extrabox.vibep
 adb install -r app/build/outputs/apk/preview/app-preview.apk
 ```
 
+To release, set `versionName` and `versionCode`, write `release-notes/<version>.md`, and push a tag such
+as `v0.1.0`. GitHub then builds, tests and signs the app and publishes it. The key comes from the
+repository's secrets and is never part of the project.
+
 The LocalSend protocol lives in `app/src/main/java/tech/extrabox/vibephotos/localsend`, and the removal
 of details and lossless rotation in `clean` beside it. Neither has Android code in it, so their tests run on a computer. The icon and its colours are described in
 [branding](branding/README.md).
