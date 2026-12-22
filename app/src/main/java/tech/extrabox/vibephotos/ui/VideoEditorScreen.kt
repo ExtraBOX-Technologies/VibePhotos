@@ -145,7 +145,7 @@ fun VideoEditorScreen(model: EditVideoModel, onClose: () -> Unit) {
         EditorBar(
             history = model.history,
             ready = video != null && model.progress == null,
-            changed = model.changed,
+            savable = model.changed,
             onClose = leave,
             onUndo = {
                 model.undo()

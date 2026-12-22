@@ -31,6 +31,10 @@ class EditModel(app: Application) : AndroidViewModel(app) {
 
     var picture by mutableStateOf<Picture?>(null)
         private set
+
+    /** A screenshot that came straight from taking it. It only stays on the phone if the user saves it. */
+    var isNewScreenshot by mutableStateOf(false)
+        private set
     var problem by mutableStateOf<String?>(null)
     var busy by mutableStateOf(false)
         private set
@@ -49,7 +53,7 @@ class EditModel(app: Application) : AndroidViewModel(app) {
     var zoom by mutableFloatStateOf(1f)
     var pan by mutableStateOf(Offset.Zero)
 
-    /** What has already been saved or passed on, so leaving need not ask about it. */
+    /** What has already been saved, so leaving need not ask about it. Sending it is not saving it. */
     private var kept by mutableStateOf(Edits())
     val unsaved: Boolean get() = history.current != kept
     val changed: Boolean get() = history.current != Edits()
@@ -59,13 +63,17 @@ class EditModel(app: Application) : AndroidViewModel(app) {
     private var rendered: Pair<Edits, Edited>? = null
     private var opened: Uri? = null
 
-    fun open(uri: Uri) {
+    fun open(uri: Uri, fromGallery: Boolean) {
         if (opened == uri) return
         opened = uri
         viewModelScope.launch(Dispatchers.IO) {
             try {
+                val new = !fromGallery && files.isNewScreenshot(uri)
                 val found = pictures.open(uri)
-                withContext(Dispatchers.Main) { picture = found }
+                withContext(Dispatchers.Main) {
+                    isNewScreenshot = new
+                    picture = found
+                }
             } catch (_: IOException) {
                 problem = "This picture cannot be opened."
             } catch (_: SecurityException) {
@@ -108,10 +116,7 @@ class EditModel(app: Application) : AndroidViewModel(app) {
 
     /** Draws the result and hands it to [then], unless that fails. */
     fun finish(then: suspend (Edited, Uri) -> Unit) = working { picture, edits ->
-        val edited = withContext(Dispatchers.IO) {
-            rendered?.takeIf { it.first == edits && it.second.file.exists() }?.second ?: pictures.render(picture, edits)
-        }
-        rendered = edits to edited
+        val edited = result(picture, edits)
         then(edited, files.link(edited.file))
     }
 
@@ -122,7 +127,16 @@ class EditModel(app: Application) : AndroidViewModel(app) {
                 if (!it) pictures.render(picture, edits).let { copy -> files.save(picture.uri, copy.file, copy.mimeType) }
             }
         }
+        kept = edits
         then(done)
+    }
+
+    private suspend fun result(picture: Picture, edits: Edits): Edited {
+        val edited = withContext(Dispatchers.IO) {
+            rendered?.takeIf { it.first == edits && it.second.file.exists() }?.second ?: pictures.render(picture, edits)
+        }
+        rendered = edits to edited
+        return edited
     }
 
     private fun working(block: suspend (Picture, Edits) -> Unit) {
@@ -133,7 +147,6 @@ class EditModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             try {
                 block(picture, edits)
-                kept = edits
             } catch (_: IOException) {
                 problem = "The picture could not be written. The phone may be full."
             } catch (_: SecurityException) {
@@ -146,9 +159,10 @@ class EditModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun save(then: () -> Unit) = finish { edited, _ ->
-        val original = picture ?: return@finish
-        withContext(Dispatchers.IO) { files.save(original.uri, edited.file, edited.mimeType) }
+    fun save(then: () -> Unit) = working { picture, edits ->
+        val edited = result(picture, edits)
+        withContext(Dispatchers.IO) { files.save(picture.uri, edited.file, edited.mimeType) }
+        kept = edits
         then()
     }
 

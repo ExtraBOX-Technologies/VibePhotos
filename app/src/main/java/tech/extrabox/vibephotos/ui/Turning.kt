@@ -114,7 +114,7 @@ private fun Choice(label: String, chosen: Boolean, onChoose: () -> Unit) {
  * is no way. There is no answer if the user says no.
  */
 @Composable
-private fun rememberChangeRequest(): (Uri, (Boolean) -> Unit) -> Unit {
+internal fun rememberChangeRequest(): (Uri, (Boolean) -> Unit) -> Unit {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var whenAllowed by remember { mutableStateOf<(Boolean) -> Unit>({}) }

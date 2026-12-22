@@ -17,6 +17,7 @@ import java.io.IOException
 import java.io.RandomAccessFile
 import java.util.UUID
 import tech.extrabox.vibephotos.clean.turnInPlace
+import tech.extrabox.vibephotos.data.isScreenshotFolder
 
 /** Where edited copies are made, and how they reach the gallery and other apps. Every call blocks. */
 class EditedFiles(private val context: Context) {
@@ -90,6 +91,15 @@ class EditedFiles(private val context: Context) {
         } catch (_: SecurityException) {
             // The copy is complete either way.
         }
+    }
+
+    /** Whether [uri] is a screenshot taken only just now. */
+    fun isNewScreenshot(uri: Uri): Boolean {
+        if (!isMedia(uri)) return false
+        val columns = arrayOf(MediaStore.MediaColumns.RELATIVE_PATH, MediaStore.MediaColumns.DATE_ADDED)
+        return resolver.query(uri, columns, null, null, null)?.use {
+            it.moveToFirst() && isNewScreenshot(it.getString(0), it.getLong(1) * 1000, System.currentTimeMillis())
+        } ?: false
     }
 
     /** An address other apps can read [file] from once they are given it. */
@@ -168,6 +178,12 @@ class EditedFiles(private val context: Context) {
         const val DAY_MS = 24 * 60 * 60 * 1000L
     }
 }
+
+internal fun isNewScreenshot(folder: String?, added: Long, now: Long): Boolean =
+    folder != null && isScreenshotFolder(folder) && now - added in 0..NEW_MS
+
+/** Longer than anyone needs to get from taking a screenshot to editing it. */
+private const val NEW_MS = 5 * 60 * 1000L
 
 /** Unlike [ExifInterface.rotate], this also works on a picture that does not say yet which way is up. */
 internal fun ExifInterface.turn(quarterTurns: Int) {

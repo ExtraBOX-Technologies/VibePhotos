@@ -31,7 +31,10 @@ from then on the screenshot's Edit button opens it directly.
 - Draw, highlight, point with an arrow, box something in, or write on the picture. Two fingers zoom.
 - Crop and rotate. Marks stay where they were drawn, and every step can be undone.
 - **Hide** covers private details with solid black. A blur can sometimes be undone; this cannot.
-- **Nearby** and **Share** send the result straight away, without saving it first.
+- **Nearby** and **Share** send the result straight away, without saving it first. Afterwards you are back
+  at the picture, to save it or discard it.
+- A screenshot you have just taken only stays on the phone if you tap **Save**. **Discard** deletes it, to
+  Recently deleted where Android has that.
 - **Save** makes a copy beside the original, which is not changed.
 - **Rotating** alone is different: the first time, the app asks whether to replace the original or save a
   copy. Replacing is the default, and the choice can be changed in the settings. The picture is not
@@ -53,7 +56,8 @@ VibePhotos sends to and receives from any device running LocalSend. The other de
 VibePhotos.
 
 - **Send** from a photo, a selection, or another app's share menu (**Send nearby**). Files and text
-  can be sent from the Nearby tab.
+  can be sent from the Nearby tab. Tap more than one device to send to each. The screen closes by itself
+  once everything has arrived.
 - **Receive** with one tap, or pick only some of the files. Photos and videos go to
   `DCIM/Received`, everything else to `Download/Received`.
 - **Always accept** from devices you choose. They are recognised by their certificate, not by name.

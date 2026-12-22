@@ -60,9 +60,11 @@ data class MediaItem(
         )
     }
     val date: LocalDate = Instant.ofEpochMilli(time).atZone(ZoneId.systemDefault()).toLocalDate()
-    val isScreenshot: Boolean get() = path.contains("screenshots", ignoreCase = true)
+    val isScreenshot: Boolean get() = isScreenshotFolder(path)
     val isAnimated: Boolean get() = mimeType == "image/gif"
 }
+
+fun isScreenshotFolder(path: String) = path.contains("screenshots", ignoreCase = true)
 
 private val NAME_DATE = Regex(
     """(?<!\d)((?:19|20)\d\d)([-_.]?)(0[1-9]|1[0-2])\2(0[1-9]|[12]\d|3[01])""" +

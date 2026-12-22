@@ -83,6 +83,7 @@ import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import kotlinx.coroutines.launch
+import tech.extrabox.vibephotos.data.discard
 import tech.extrabox.vibephotos.data.shareToApps
 import tech.extrabox.vibephotos.edit.Area
 import tech.extrabox.vibephotos.edit.EditModel
@@ -109,7 +110,19 @@ fun EditorScreen(model: EditModel, onClose: () -> Unit) {
     var leaving by remember { mutableStateOf(false) }
     var sending by remember { mutableStateOf<Payload?>(null) }
     val sharing = rememberSharing()
-    val leave = { if (model.unsaved) leaving = true else onClose() }
+    val leave = { if (model.unsaved || model.isNewScreenshot) leaving = true else onClose() }
+    val change = rememberChangeRequest()
+    val delete: () -> Unit = {
+        model.picture?.let { picture ->
+            change(picture.uri) { allowed ->
+                scope.launch {
+                    val gone = allowed && discard(context, picture.uri)
+                    Toast.makeText(context, if (gone) "Screenshot deleted" else "The screenshot could not be deleted.", Toast.LENGTH_SHORT).show()
+                    if (gone) onClose()
+                }
+            }
+        }
+    }
     val saveCopy = {
         model.save {
             Toast.makeText(context, "Saved a copy. The original is unchanged.", Toast.LENGTH_SHORT).show()
@@ -124,7 +137,15 @@ fun EditorScreen(model: EditModel, onClose: () -> Unit) {
         }
     })
     val save = {
-        if (model.onlyTurned) saveTurned() else saveCopy()
+        when {
+            model.onlyTurned -> saveTurned()
+            model.changed -> saveCopy()
+            else -> {
+                // A new screenshot with nothing drawn on it is already complete.
+                Toast.makeText(context, "Screenshot saved", Toast.LENGTH_SHORT).show()
+                onClose()
+            }
+        }
     }
     val share = {
         val original = model.picture
@@ -141,7 +162,7 @@ fun EditorScreen(model: EditModel, onClose: () -> Unit) {
         EditorBar(
             history = model.history,
             ready = model.picture != null && !model.busy,
-            changed = model.changed,
+            savable = model.changed || model.isNewScreenshot,
             onClose = leave,
             onUndo = model::undo,
             onRedo = model::redo,
@@ -178,10 +199,19 @@ fun EditorScreen(model: EditModel, onClose: () -> Unit) {
 
     sending?.let { SendSheet(it, onClose = { sending = null }) }
     if (leaving) {
-        LeaveDialog(copies = !model.onlyTurned, onStay = { leaving = false }, onDiscard = onClose, onSave = {
+        val stay = { leaving = false }
+        val keep = {
             leaving = false
             save()
-        })
+        }
+        if (model.isNewScreenshot) {
+            ScreenshotDialog(onStay = stay, onSave = keep, onDiscard = {
+                leaving = false
+                delete()
+            })
+        } else {
+            LeaveDialog(copies = !model.onlyTurned, onStay = stay, onDiscard = onClose, onSave = keep)
+        }
     }
     model.problem?.let { problem ->
         ProblemDialog(problem) { if (model.picture == null) onClose() else model.problem = null }

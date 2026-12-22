@@ -180,6 +180,20 @@ suspend fun moveAsNamed(context: Context, items: List<MediaItem>, toTrash: Boole
     }
 }
 
+/** Deletes one picture that may already be changed, to the trash where Android has one. Says whether it is gone. */
+suspend fun discard(context: Context, uri: Uri): Boolean = withContext(Dispatchers.IO) {
+    try {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            context.contentResolver.update(uri, ContentValues().apply { put(MediaColumns.IS_TRASHED, 1) }, null) > 0
+        } else {
+            context.contentResolver.delete(uri, null, null) > 0
+        }
+    } catch (e: RuntimeException) {
+        Log.w("VibePhotos", "Could not delete a picture", e)
+        false
+    }
+}
+
 /** Which of [items] are not where they should be by now. Android does not say so when it skips one. */
 @RequiresApi(Build.VERSION_CODES.R)
 suspend fun notMoved(context: Context, items: List<MediaItem>, toTrash: Boolean): List<MediaItem> = withContext(Dispatchers.IO) {

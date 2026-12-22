@@ -44,6 +44,7 @@ class EditVideoModel(app: Application) : AndroidViewModel(app) {
         private set
 
     private var whole = Clip(0, 0)
+    /** What has already been saved, so leaving need not ask about it. Sending it is not saving it. */
     private var kept by mutableStateOf(Clip(0, 0))
     val changed: Boolean get() = history.current != whole
     val onlyTurned: Boolean get() = history.current.onlyTurned(whole.end)
@@ -110,6 +111,7 @@ class EditVideoModel(app: Application) : AndroidViewModel(app) {
             val copy = result(video, clip)
             withContext(Dispatchers.IO) { files.save(video.uri, copy.file, copy.mimeType) }
         }
+        kept = clip
         then(done)
     }
 
@@ -128,7 +130,6 @@ class EditVideoModel(app: Application) : AndroidViewModel(app) {
         work = viewModelScope.launch {
             try {
                 block(video, clip)
-                kept = clip
             } catch (e: IOException) {
                 Log.w("VibePhotos", "Could not write a video", e)
                 problem = "The video could not be written. The phone may be full, or unable to edit this kind of video."
@@ -144,9 +145,10 @@ class EditVideoModel(app: Application) : AndroidViewModel(app) {
         work?.cancel()
     }
 
-    fun save(then: () -> Unit) = finish { edited, _ ->
-        val original = video ?: return@finish
-        withContext(Dispatchers.IO) { files.save(original.uri, edited.file, edited.mimeType) }
+    fun save(then: () -> Unit) = working { video, clip ->
+        val edited = result(video, clip)
+        withContext(Dispatchers.IO) { files.save(video.uri, edited.file, edited.mimeType) }
+        kept = clip
         then()
     }
 

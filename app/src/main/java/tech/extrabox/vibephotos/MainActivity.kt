@@ -82,8 +82,13 @@ class EditActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val uri = toEdit() ?: return finish()
         // Reading starts before anything is drawn, so the picture is there sooner.
-        model.open(uri)
+        model.open(uri, fromGallery = intent.getBooleanExtra(FROM_GALLERY, false))
         setContent { VibeTheme(dark = true) { EditorScreen(model, onClose = ::finish) } }
+    }
+
+    companion object {
+        /** Set by our own screens, where what is edited is already part of the user's photos. */
+        const val FROM_GALLERY = "tech.extrabox.vibephotos.FROM_GALLERY"
     }
 }
 

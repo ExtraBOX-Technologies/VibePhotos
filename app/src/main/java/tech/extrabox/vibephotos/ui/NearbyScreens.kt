@@ -69,6 +69,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -85,6 +86,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -105,6 +107,7 @@ import tech.extrabox.vibephotos.nearby.Outgoing
 import tech.extrabox.vibephotos.nearby.Payload
 import tech.extrabox.vibephotos.nearby.RECEIVED_MEDIA
 import tech.extrabox.vibephotos.nearby.SendState
+import tech.extrabox.vibephotos.nearby.arrivedAt
 
 /** Asks for what LocalSend needs. Returns a function that starts the asking. */
 @Composable
@@ -390,6 +393,12 @@ fun SendSheet(payload: Payload, onClose: () -> Unit) {
     val askPermission = rememberNearbyPermission()
     var pinFor by remember { mutableStateOf<Peer?>(null) }
     var adding by remember { mutableStateOf(false) }
+    // Only what this sheet sent may close it, not a transfer still running from before.
+    var sentTo by rememberSaveable { mutableStateOf(emptySet<String>()) }
+    fun send(peer: Peer, what: Payload, pin: String? = null) {
+        sentTo = sentTo + peer.fingerprint
+        nearby.send(peer, what, pin)
+    }
     LaunchedEffect(Unit) {
         nearby.clearFinishedSends()
         nearby.browse()
@@ -417,13 +426,21 @@ fun SendSheet(payload: Payload, onClose: () -> Unit) {
         }
     }
 
-    ModalBottomSheet(
-        onDismissRequest = {
-            nearby.clearFinishedSends()
-            onClose()
-        },
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-    ) {
+    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val close = {
+        nearby.clearFinishedSends()
+        onClose()
+    }
+    val finished = sends.arrivedAt(sentTo) && question == null && !adding
+    LaunchedEffect(finished) {
+        if (finished) {
+            // Long enough to see that it arrived, or to tap another device.
+            delay(1200)
+            sheet.hide()
+            close()
+        }
+    }
+    ModalBottomSheet(onDismissRequest = close, sheetState = sheet) {
         Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 22.dp).animateContentSize()) {
             PayloadSummary(what)
             if (what is Payload.Files && what.files.any { it.isMedia }) {
@@ -452,7 +469,7 @@ fun SendSheet(payload: Payload, onClose: () -> Unit) {
                     items(shown, key = { it.fingerprint }) { peer ->
                         SendTarget(peer, sends[peer.fingerprint]?.state) { state ->
                             when {
-                                state == null || state is SendState.Failed -> settled { nearby.send(peer, it) }
+                                state == null || state is SendState.Failed -> settled { send(peer, it) }
                                 state is SendState.NeedsPin -> pinFor = peer
                                 state.isActive -> nearby.cancelSend(peer.fingerprint)
                             }
@@ -521,7 +538,7 @@ fun SendSheet(payload: Payload, onClose: () -> Unit) {
     pinFor?.let { peer ->
         PinDialog(peer.alias, onDismiss = { pinFor = null }) { pin ->
             pinFor = null
-            nearby.send(peer, what, pin)
+            send(peer, what, pin)
         }
     }
     LaunchedEffect(sends) {

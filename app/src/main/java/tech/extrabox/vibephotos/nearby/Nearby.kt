@@ -77,6 +77,12 @@ sealed interface SendState {
 
 data class Sending(val peer: Peer, val what: Payload, val state: SendState)
 
+/** Whether every one of these [devices] took everything it was sent. */
+fun Map<String, Sending>.arrivedAt(devices: Set<String>): Boolean = devices.isNotEmpty() &&
+    filterKeys { it in devices }.values.let { sends ->
+        sends.isNotEmpty() && sends.all { it.state is SendState.Done && it.state.skipped == 0 }
+    }
+
 sealed interface Payload {
     data class Files(
         val files: List<Outgoing>,

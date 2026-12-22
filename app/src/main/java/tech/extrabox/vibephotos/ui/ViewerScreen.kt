@@ -703,5 +703,5 @@ fun SingleViewer(uri: Uri, type: String, onClose: () -> Unit) {
 
 private fun edit(context: Context, uri: Uri, type: String) {
     val editor = if (type.startsWith("video/")) EditVideoActivity::class.java else EditActivity::class.java
-    context.startActivity(Intent(Intent.ACTION_EDIT, uri, context, editor))
+    context.startActivity(Intent(Intent.ACTION_EDIT, uri, context, editor).putExtra(EditActivity.FROM_GALLERY, true))
 }

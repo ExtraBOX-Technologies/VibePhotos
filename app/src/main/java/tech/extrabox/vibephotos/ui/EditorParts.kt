@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import tech.extrabox.vibephotos.app
+import tech.extrabox.vibephotos.data.LibraryRepository
 import tech.extrabox.vibephotos.edit.Edited
 import tech.extrabox.vibephotos.edit.History
 import tech.extrabox.vibephotos.nearby.Outgoing
@@ -48,7 +49,7 @@ import tech.extrabox.vibephotos.nearby.Payload
 internal fun EditorBar(
     history: History<*>,
     ready: Boolean,
-    changed: Boolean,
+    savable: Boolean,
     onClose: () -> Unit,
     onUndo: () -> Unit,
     onRedo: () -> Unit,
@@ -64,7 +65,7 @@ internal fun EditorBar(
         IconButton(onUndo, enabled = history.canUndo) { Icon(Icons.AutoMirrored.Rounded.Undo, "Undo") }
         IconButton(onRedo, enabled = history.canRedo) { Icon(Icons.AutoMirrored.Rounded.Redo, "Redo") }
         Spacer(Modifier.weight(1f))
-        TextButton(onSave, enabled = ready && changed) { Text("Save") }
+        TextButton(onSave, enabled = ready && savable) { Text("Save") }
         IconButton(onShare, enabled = ready) { Icon(Icons.Rounded.Share, "Share with other apps") }
         Button(onNearby, Modifier.padding(horizontal = 6.dp), enabled = ready) {
             Icon(Icons.Rounded.WifiTethering, null, Modifier.size(18.dp))
@@ -80,6 +81,26 @@ internal fun LeaveDialog(copies: Boolean, onStay: () -> Unit, onDiscard: () -> U
         title = { Text("Save your changes?") },
         text = if (copies) ({ Text("They go into a copy. The original stays as it is.") }) else null,
         confirmButton = { TextButton(onSave) { Text(if (copies) "Save copy" else "Save") } },
+        dismissButton = { TextButton(onDiscard) { Text("Discard") } },
+    )
+}
+
+/** Asks about a screenshot that was only just taken, which is deleted unless it is saved. */
+@Composable
+internal fun ScreenshotDialog(onStay: () -> Unit, onDiscard: () -> Unit, onSave: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onStay,
+        title = { Text("Save this screenshot?") },
+        text = {
+            Text(
+                if (LibraryRepository.HAS_TRASH) {
+                    "If you discard it, it is deleted. You can still get it back from Recently deleted for 30 days."
+                } else {
+                    "If you discard it, it is deleted. This cannot be undone."
+                },
+            )
+        },
+        confirmButton = { TextButton(onSave) { Text("Save") } },
         dismissButton = { TextButton(onDiscard) { Text("Discard") } },
     )
 }
